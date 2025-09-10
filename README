@@ -1,0 +1,29 @@
+# VORP-CLEAN Base - Tutorial Detalhado
+
+**Versão Atual:** 1.0.0
+
+## Introdução
+
+VORP-CLEAN é uma base limpa para desenvolvimento de servidores RedM, criada pela **New Wave Store** utilizando o framework **VORP Core** como base e inspiração. Esta base foi desenvolvida para facilitar o início de novos projetos, fornecendo uma estrutura organizada e pronta para customização.
+
+- [New Wave Store - Discord](https://discord.gg/6qKasA3Jgk)
+
+---
+
+## Requisitos
+
+- **RedM** instalado e atualizado
+- **Artefatos do servidor RedM** (FiveM/RedM artifacts)
+- **Banco de dados MySQL** (ex: MariaDB)
+- **Node.js** (para alguns scripts)
+- **Git** (opcional, para clonar repositórios)
+
+---
+
+## Instalação
+
+### 1. Baixe a Base
+
+Clone ou faça download da base VORP-CLEAN:
+
+- [Vídeo tutorial de instalação](https://youtu.be/lGh73I04DoA?si=wsF5z8YB_1gdZjGD)
