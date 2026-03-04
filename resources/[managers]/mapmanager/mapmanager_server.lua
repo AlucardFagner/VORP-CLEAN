@@ -1,8 +1,9 @@
--- loosely based on MTA's https://code.google.com/p/mtasa-resources/source/browse/trunk/%5Bmanagers%5D/mapmanager/mapmanager_main.lua
+-- implementação baseada livremente no mapmanager do MTA: https://code.google.com/p/mtasa-resources/source/browse/trunk/%5Bmanagers%5D/mapmanager/mapmanager_main.lua
 
 local maps = {}
 local gametypes = {}
 
+-- atualiza as tabelas internas de mapas e modos de jogo a partir dos recursos carregados
 local function refreshResources()
     local numResources = GetNumResources()
 
@@ -63,7 +64,7 @@ AddEventHandler('onResourceStarting', function(resource)
 
                 changeMap(resource)
             else
-                -- check if there's only one possible game type for the map
+                -- verifica se existe apenas um modo de jogo possível para o mapa
                 local map = maps[resource]
                 local count = 0
                 local gt
@@ -160,10 +161,11 @@ AddEventHandler('onResourceStart', function(resource)
         end
     end
 
-    -- handle starting
+    -- trata a inicialização do mapa/recurso
     loadMap(resource)
 end)
 
+-- decide o próximo mapa quando a rodada termina
 local function handleRoundEnd()
 	local possibleMaps = {}
 
@@ -189,8 +191,8 @@ local function handleRoundEnd()
 end
 
 AddEventHandler('mapmanager:roundEnded', function()
-    -- set a timeout as we don't want to return to a dead environment
-    SetTimeout(50, handleRoundEnd) -- not a closure as to work around some issue in neolua?
+    -- define um pequeno timeout para evitar retorno a um ambiente já encerrado
+    SetTimeout(50, handleRoundEnd) -- sem closure para contornar um problema conhecido no neolua
 end)
 
 function roundEnded()
@@ -212,10 +214,11 @@ AddEventHandler('onResourceStop', function(resource)
         currentMap = nil
     end
 
-    -- unload the map
+    -- descarrega o mapa vinculado ao recurso
     unloadMap(resource)
 end)
 
+-- comandos via RCON para troca manual de mapa/modo
 AddEventHandler('rconCommand', function(commandName, args)
     if commandName == 'map' then
         if #args ~= 1 then

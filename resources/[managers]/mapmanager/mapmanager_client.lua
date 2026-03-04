@@ -2,9 +2,9 @@ local maps = {}
 local gametypes = {}
 
 AddEventHandler('onClientResourceStart', function(res)
-    -- parse metadata for this resource
+    -- faz a leitura dos metadados deste recurso
 
-    -- map files
+    -- arquivos de mapa
     local num = GetNumResourceMetadata(res, 'map')
 
     if num > 0 then
@@ -17,7 +17,7 @@ AddEventHandler('onClientResourceStart', function(res)
         end
     end
 
-    -- resource type data
+    -- dados do tipo do recurso
     local type = GetResourceMetadata(res, 'resource_type', 0)
 
     if type then
@@ -36,12 +36,12 @@ AddEventHandler('onClientResourceStart', function(res)
         end
     end
 
-    -- handle starting
+    -- trata a inicialização
     loadMap(res)
 
-    -- defer this to the next game tick to work around a lack of dependencies
+    -- adia para o próximo tick para contornar ausência momentânea de dependências
     Citizen.CreateThread(function()
-        Citizen.Wait(15)
+        Citizen.Wait(15) -- pequeno atraso para garantir ordem de carregamento
 
         if maps[res] then
             TriggerEvent('onClientMapStart', res)
