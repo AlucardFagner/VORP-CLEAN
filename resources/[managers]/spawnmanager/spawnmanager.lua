@@ -1,20 +1,20 @@
--- in-memory spawnpoint array for this script execution instance
+-- lista de pontos de spawn em memória para esta instância de execução
 local spawnPoints = {}
 
--- auto-spawn enabled flag
+-- indicador para habilitar/desabilitar o auto-spawn
 local autoSpawnEnabled = false
 local autoSpawnCallback
 
--- support for mapmanager maps
+-- suporte para mapas controlados pelo mapmanager
 AddEventHandler('getMapDirectives', function(add)
-    -- call the remote callback
+    -- chama o callback remoto
     add('spawnpoint', function(state, model)
-        -- return another callback to pass coordinates and so on (as such syntax would be [spawnpoint 'model' { options/coords }])
+        -- retorna outro callback para receber coordenadas e opções ([spawnpoint 'model' { opcoes/coordenadas }])
         return function(opts)
             local x, y, z, heading
 
             local s, e = pcall(function()
-                -- is this a map or an array?
+                -- verifica se as coordenadas vieram por chave (mapa) ou índice (array)
                 if opts.x then
                     x = opts.x
                     y = opts.y
@@ -29,22 +29,22 @@ AddEventHandler('getMapDirectives', function(add)
                 y = y + 0.0001
                 z = z + 0.0001
 
-                -- get a heading and force it to a float, or just default to null
+                -- obtém o heading e força para número decimal (ou usa 0 como padrão)
                 heading = opts.heading and (opts.heading + 0.01) or 0
 
-                -- add the spawnpoint
+                -- adiciona o ponto de spawn
                 addSpawnPoint({
                     x = x, y = y, z = z,
                     heading = heading,
                     model = model
                 })
 
-                -- recalculate the model for storage
+                -- recalcula o hash do modelo para armazenamento
                 if not tonumber(model) then
                     model = GetHashKey(model, _r)
                 end
 
-                -- store the spawn data in the state so we can erase it later on
+                -- guarda os dados no estado para permitir remoção posterior
                 state.add('xyz', { x, y, z })
                 state.add('model', model)
             end)
@@ -53,13 +53,13 @@ AddEventHandler('getMapDirectives', function(add)
                 Citizen.Trace(e .. "\n")
             end
         end
-        -- delete callback follows on the next line
+        -- callback de exclusão na sequência
     end, function(state, arg)
-        -- loop through all spawn points to find one with our state
+        -- percorre os pontos para localizar o que corresponde ao estado salvo
         for i, sp in ipairs(spawnPoints) do
-            -- if it matches...
+            -- se encontrou correspondência...
             if sp.x == state.xyz[1] and sp.y == state.xyz[2] and sp.z == state.xyz[3] and sp.model == state.model then
-                -- remove it.
+                -- remove o ponto encontrado
                 table.remove(spawnPoints, i)
                 return
             end
@@ -68,19 +68,19 @@ AddEventHandler('getMapDirectives', function(add)
 end)
 
 
--- loads a set of spawn points from a JSON string
+-- carrega um conjunto de pontos de spawn a partir de uma string JSON
 function loadSpawns(spawnString)
-    -- decode the JSON string
+    -- decodifica a string JSON
     local data = json.decode(spawnString)
 
-    -- do we have a 'spawns' field?
+    -- valida se existe o campo obrigatório 'spawns'
     if not data.spawns then
         error("no 'spawns' in JSON data")
     end
 
-    -- loop through the spawns
+    -- percorre os spawns
     for i, spawn in ipairs(data.spawns) do
-        -- and add it to the list (validating as we go)
+        -- e adiciona à lista, validando durante o processo
         addSpawnPoint(spawn)
     end
 end
@@ -88,48 +88,48 @@ end
 local spawnNum = 1
 
 function addSpawnPoint(spawn)
-    -- validate the spawn (position)
+    -- valida a posição do spawn
     if not tonumber(spawn.x) or not tonumber(spawn.y) or not tonumber(spawn.z) then
         error("invalid spawn position")
     end
 
-    -- heading
+    -- valida heading
     if not tonumber(spawn.heading) then
         error("invalid spawn heading")
     end
 
-    -- model (try integer first, if not, hash it)
+    -- modelo (tenta inteiro primeiro; caso contrário, calcula hash)
     local model = spawn.model
 
     if not tonumber(spawn.model) then
         model = GetHashKey(spawn.model)
     end
 
-    -- is the model actually a model?
+    -- valida se o hash representa um modelo existente
     if not IsModelInCdimage(model) then
         error("invalid spawn model")
     end
 
-    -- is is even a ped?
-    -- not in V?
+    -- validação opcional para ped
+    -- não utilizada no RedM/FiveM base atual
     --[[if not IsThisModelAPed(model) then
         error("this model ain't a ped!")
     end]]
 
-    -- overwrite the model in case we hashed it
+    -- sobrescreve o modelo caso tenha sido convertido para hash
     spawn.model = model
 
-    -- add an index
+    -- adiciona um índice interno único
     spawn.idx = spawnNum
     spawnNum = spawnNum + 1
 
-    -- all OK, add the spawn entry to the list
+    -- tudo certo: adiciona o spawn à lista
     table.insert(spawnPoints, spawn)
 
     return spawn.idx
 end
 
--- removes a spawn point
+-- remove um ponto de spawn
 function removeSpawnPoint(spawn)
     for i = 1, #spawnPoints do
         if spawnPoints[i].idx == spawn then
@@ -139,18 +139,18 @@ function removeSpawnPoint(spawn)
     end
 end
 
--- changes the auto-spawn flag
+-- altera o estado do auto-spawn
 function setAutoSpawn(enabled)
     autoSpawnEnabled = enabled
 end
 
--- sets a callback to execute instead of 'native' spawning when trying to auto-spawn
+-- define um callback para executar no lugar do spawn nativo durante auto-spawn
 function setAutoSpawnCallback(cb)
     autoSpawnCallback = cb
     autoSpawnEnabled = true
 end
 
--- function as existing in original R* scripts
+-- função baseada na implementação original dos scripts da Rockstar
 local function freezePlayer(id, freeze)
     local player = id
     SetPlayerControl(player, not freeze, false)
@@ -200,10 +200,10 @@ function loadScene(x, y, z)
     end
 end
 
--- to prevent trying to spawn multiple times
+-- trava para evitar tentativas simultâneas de spawn
 local spawnLock = false
 
--- spawns the current player at a certain spawn point index (or a random one, for that matter)
+-- cria o spawn do jogador atual em um índice específico (ou aleatório, se não informado)
 function spawnPlayer(spawnIdx, cb)
     if spawnLock then
         return
@@ -212,18 +212,18 @@ function spawnPlayer(spawnIdx, cb)
     spawnLock = true
 
     Citizen.CreateThread(function()
-        -- if the spawn isn't set, select a random one
+        -- se nenhum spawn foi informado, escolhe um aleatório
         if not spawnIdx then
             spawnIdx = GetRandomIntInRange(1, #spawnPoints + 1)
         end
 
-        -- get the spawn from the array
+        -- busca os dados do spawn no array
         local spawn
 
         if type(spawnIdx) == 'table' then
             spawn = spawnIdx
 
-            -- prevent errors when passing spawn table
+            -- previne erros ao receber spawn como tabela
             spawn.x = spawn.x + 0.00
             spawn.y = spawn.y + 0.00
             spawn.z = spawn.z + 0.00
@@ -241,7 +241,7 @@ function spawnPlayer(spawnIdx, cb)
             end
         end
 
-        -- validate the index
+        -- valida o índice de spawn
         if not spawn then
             Citizen.Trace("tried to spawn at an invalid spawn index\n")
 
@@ -250,57 +250,57 @@ function spawnPlayer(spawnIdx, cb)
             return
         end
 
-        -- freeze the local player
+        -- congela o jogador local
         freezePlayer(PlayerId(), true)
 
-        -- if the spawn has a model set
+        -- se o spawn definiu um modelo
         if spawn.model then
             RequestModel(spawn.model)
 
-            -- load the model for this spawn
+            -- carrega o modelo deste spawn
             while not HasModelLoaded(spawn.model) do
                 RequestModel(spawn.model)
 
                 Wait(0)
             end
 
-            -- change the player model
+            -- altera o modelo do jogador
             SetPlayerModel(PlayerId(), spawn.model)
 
-            -- release the player model
+            -- libera o modelo do jogador da memória
             SetModelAsNoLongerNeeded(spawn.model)
             
-            -- RDR3 player model bits
+            -- ajustes específicos do modelo de jogador no RDR3
             if N_0x283978a15512b2fe then
 				N_0x283978a15512b2fe(PlayerPedId(), true)
             end
         end
 
-        -- preload collisions for the spawnpoint
+        -- pré-carrega colisões na coordenada do spawn
         RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
 
-        -- spawn the player
+        -- efetua o spawn do jogador
         local ped = PlayerPedId()
 
-        -- V requires setting coords as well
+        -- em alguns jogos é necessário também definir coordenadas manualmente
         SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, spawn.z, false, false, false, true)
 
         NetworkResurrectLocalPlayer(spawn.x, spawn.y, spawn.z, spawn.heading, true, true, false)
 
-        -- gamelogic-style cleanup stuff
+        -- limpeza pós-spawn (estilo lógica de jogo)
         ClearPedTasksImmediately(ped)
         --SetEntityHealth(ped, 300) -- TODO: allow configuration of this?
         RemoveAllPedWeapons(ped) -- TODO: make configurable (V behavior?)
         ClearPlayerWantedLevel(PlayerId())
 
-        -- why is this even a flag?
+        -- flag legada mantida para compatibilidade
         --SetCharWillFlyThroughWindscreen(ped, false)
 
-        -- set primary camera heading
+        -- define direção inicial da câmera principal
         --SetGameCamHeading(spawn.heading)
         --CamRestoreJumpcut(GetGameCam())
 
-        -- load the scene; streaming expects us to do it
+        -- carrega a cena; o streaming pode depender disso
         --ForceLoadingScreen(true)
         --loadScene(spawn.x, spawn.y, spawn.z)
         --ForceLoadingScreen(false)
@@ -321,7 +321,7 @@ function spawnPlayer(spawnIdx, cb)
             end
         end
 
-        -- and unfreeze the player
+        -- e descongela o jogador
         freezePlayer(PlayerId(), false)
 
         TriggerEvent('playerSpawned', spawn)
@@ -334,19 +334,19 @@ function spawnPlayer(spawnIdx, cb)
     end)
 end
 
--- automatic spawning monitor thread, too
+-- thread de monitoramento para respawn automático
 local respawnForced
 local diedAt
 
 Citizen.CreateThread(function()
-    -- main loop thing
+    -- loop principal de monitoramento
     while true do
         Citizen.Wait(50)
 
         local playerPed = PlayerPedId()
 
         if playerPed and playerPed ~= -1 then
-            -- check if we want to autospawn
+            -- verifica se o auto-spawn deve ser executado
             if autoSpawnEnabled then
                 if NetworkIsPlayerActive(PlayerId()) then
                     if (diedAt and (math.abs(GetTimeDifference(GetGameTimer(), diedAt)) > 2000)) or respawnForced then
